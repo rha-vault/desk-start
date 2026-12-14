@@ -12,16 +12,6 @@ A window shows a QR code and a short code. An RHA admin scans the QR code with a
 
 Every PC gets its own install. A kit is set up for one computer, by name, from that computer's RHA Desk Ready report. The starter downloads only the kit that names the PC it is running on. A PC with no install on file gets nothing.
 
-## Readiness check, before install day
-
-On the PC that is getting an install, open PowerShell and run:
-
-```powershell
-irm https://raw.githubusercontent.com/rha-vault/desk-start/main/ready.ps1 | iex
-```
-
-It looks at the PC and writes a short text report to the Desktop: the computer's name, its Windows version and hardware, which programs the install needs are already there, and which web addresses the PC can reach. Nothing is installed, nothing is changed and nothing is sent anywhere. The person emails the report in, and the computer's name is what puts that PC's install on file.
-
 ## What is and is not in here
 
 | | |
