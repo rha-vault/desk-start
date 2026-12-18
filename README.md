@@ -12,6 +12,8 @@ A window shows a QR code and a short code. An RHA admin scans the QR code with a
 
 Every PC gets its own install. A kit is set up for one computer, by name, from that computer's RHA Desk Ready report. The starter downloads only the kit that names the PC it is running on. A PC with no install on file gets nothing.
 
+A laptop that only uses a desk PC (Bob's Surface Pro, RHAWORK) is listed in the kit under `pc_clients` instead of `pc`. The same line finds it, and the kit's installer then runs in client mode: tools only, with transcription and the desk server staying on the desk PC. The installer itself refuses any PC but that one Surface (ARM64).
+
 ## What is and is not in here
 
 | | |

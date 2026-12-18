@@ -6,7 +6,8 @@
 # It shows a QR code and a short code. An RHA admin scans the QR code with a phone, signs in to GitHub
 # (with their own two-factor code) and types the short code. That approval lets this PC download its
 # own desk kit, once: the one set up for this exact computer from its RHA Desk Ready report. A PC with
-# no install on file gets nothing. The kit's own installer then starts.
+# no install on file gets nothing. The kit's own installer then starts. A laptop that only uses a desk PC (listed under
+# "pc_clients" in the kit's desk.json, e.g. Bob's Surface Pro) is found the same way and gets the client install.
 #
 # This file holds no keys and no passwords. The sign-in can read only the desk kit, it is never written
 # to disk, and it stops working by itself after 8 hours.
@@ -176,8 +177,10 @@ function Start-RhaDesk {
     # ------------------------------------------------------------ 4. the custom install on file for THIS PC
     # Every PC gets its own install, set from its RHA Desk Ready report. A kit records the PC it was set for
     # in team\<desk>\desk.json ("pc": { "computer": ... }). Only the kit that names this PC is downloaded.
+    # A laptop that only USES a desk PC is listed in the same file under "pc_clients" (an array of the same kind of block,
+    # with "role": "client"); it is found the same way, and the kit's own installer then runs in client mode.
     $pcName = ("" + $env:COMPUTERNAME).Trim()
-    $repo = $null; $desk = $null; $seen = 0
+    $repo = $null; $desk = $null; $pcBlock = $null; $seen = 0
     try {
         foreach ($inst in @((Get-Api "/user/installations?per_page=100" $token).installations)) {
             foreach ($r in @((Get-Api ("/user/installations/" + $inst.id + "/repositories?per_page=100") $token).repositories)) {
@@ -196,7 +199,13 @@ function Start-RhaDesk {
                         $json = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String((("" + $file.content) -replace "\s", "")))
                         $d = $json.TrimStart([char]0xFEFF) | ConvertFrom-Json
                     } catch { }
-                    if ($d -and $d.pc -and $pcName -and (("" + $d.pc.computer).Trim() -ieq $pcName)) { $repo = $r; $desk = $d; break }
+                    $hit = $null
+                    if ($d -and $pcName) {
+                        foreach ($b in (@($d.pc) + @($d.pc_clients))) {      # "pc" first: a desk PC is found exactly as before
+                            if ($b -and (("" + $b.computer).Trim() -ieq $pcName)) { $hit = $b; break }
+                        }
+                    }
+                    if ($hit) { $repo = $r; $desk = $d; $pcBlock = $hit; break }
                 }
                 if ($repo) { break }
             }
@@ -213,10 +222,13 @@ function Start-RhaDesk {
     }
     $branch = "" + $repo.default_branch; if (-not $branch) { $branch = "main" }
     Say ("This PC: " + $pcName)
-    Say ("Custom install on file: " + ("" + $desk.person) + ", readiness check of " + ("" + $desk.pc.checked) + ".")
-    if ($desk.pc.speech -and $desk.pc.speech.model) {
-        $where = if (("" + $desk.pc.speech.device) -eq "cpu") { "on the processor" } elseif (("" + $desk.pc.speech.device) -eq "cuda") { "on the graphics card" } else { "" }
-        Say (("Call transcription for this PC: " + $desk.pc.speech.model + " " + $where).Trim() + ".")
+    Say ("Custom install on file: " + ("" + $desk.person) + ", readiness check of " + ("" + $pcBlock.checked) + ".")
+    if (("" + $pcBlock.role).Trim().ToLower() -eq "client") {
+        Say "This PC is a client of the desk PC: it gets the tools only. Transcription and the desk server stay on the desk PC."
+    }
+    if ($pcBlock.speech -and $pcBlock.speech.model) {
+        $where = if (("" + $pcBlock.speech.device) -eq "cpu") { "on the processor" } elseif (("" + $pcBlock.speech.device) -eq "cuda") { "on the graphics card" } else { "" }
+        Say (("Call transcription for this PC: " + $pcBlock.speech.model + " " + $where).Trim() + ".")
     }
 
     # ------------------------------------------------------------ 5. download and unpack
